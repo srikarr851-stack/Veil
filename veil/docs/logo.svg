@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="stroke" x1="150" y1="120" x2="380" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5CF2FF"/>
+      <stop offset="0.55" stop-color="#6FA8FA"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="body" x1="170" y1="130" x2="380" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A1A21"/>
+      <stop offset="1" stop-color="#0D0D11"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.46" r="0.55">
+      <stop offset="0" stop-color="#5CF2FF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#5CF2FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#09090B"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="1" y="1" width="510" height="510" rx="111" fill="none" stroke="#26262E" stroke-width="2"/>
+  <!-- droplet -->
+  <path d="M256 108 C282 143 336 215 361 281 C375 319 381 349 381 373 C381 432 330 483 256 483
+           C182 483 131 432 131 373 C131 349 137 319 151 281 C176 215 230 143 256 108 Z"
+        fill="url(#body)" stroke="url(#stroke)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,-45)"/>
+  <!-- surface tension wave -->
+  <path d="M180 330 C207 297 241 297 263 330 C285 363 321 363 346 328"
+        fill="none" stroke="#5CF2FF" stroke-width="10" stroke-linecap="round" opacity="0.92" transform="translate(0,-45)"/>
+  <!-- fainter ripple -->
+  <path d="M206 396 C227 375 253 375 274 396 C295 417 321 417 342 395"
+        fill="none" stroke="#A78BFA" stroke-width="7" stroke-linecap="round" opacity="0.5" transform="translate(0,-45)"/>
+  <!-- specular glint -->
+  <path d="M215 245 C227 227 242 207 256 189"
+        fill="none" stroke="#F2F2F5" stroke-width="11" stroke-linecap="round" opacity="0.55" transform="translate(0,-45)"/>
+</svg>

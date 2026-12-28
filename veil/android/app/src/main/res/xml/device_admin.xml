@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No legacy admin policies requested. Veil's admin receiver exists only
+         so the app can be provisioned as Device/Profile Owner, which unlocks
+         setApplicationHidden & setPackagesSuspended for real app hiding. -->
+    <uses-policies />
+</device-admin>

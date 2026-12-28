@@ -1,0 +1,21 @@
+{
+  "name": "com.veil.vault",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Veil - stealth liquid privacy vault",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "vite": "^6.3.5"
+  }
+}

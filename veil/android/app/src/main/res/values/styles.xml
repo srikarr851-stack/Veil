@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme: obsidian, no chrome, no white flash. -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/veil_ice</item>
+        <item name="colorPrimaryDark">@color/veil_bg</item>
+        <item name="colorAccent">@color/veil_violet</item>
+        <item name="android:windowBackground">@color/veil_bg</item>
+        <item name="android:statusBarColor">@color/veil_bg</item>
+        <item name="android:navigationBarColor">@color/veil_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/veil_bg</item>
+        <item name="android:statusBarColor">@color/veil_bg</item>
+        <item name="android:navigationBarColor">@color/veil_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Launch: instant obsidian canvas with the droplet mark — no decoy UI. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/veil_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_veil_mark</item>
+        <item name="windowSplashScreenAnimationDuration">120</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:windowBackground">@color/veil_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="veil_bg">#09090B</color>
+    <color name="veil_surface">#141418</color>
+    <color name="veil_hairline">#26262E</color>
+    <color name="veil_text">#F2F2F5</color>
+    <color name="veil_ice">#5CF2FF</color>
+    <color name="veil_violet">#A78BFA</color>
+    <color name="veil_rose">#FF4D7D</color>
+    <color name="colorPrimary">#5CF2FF</color>
+    <color name="colorPrimaryDark">#09090B</color>
+    <color name="colorAccent">#A78BFA</color>
+    <color name="ic_launcher_background">#09090B</color>
+</resources>
