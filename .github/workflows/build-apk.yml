@@ -35,7 +35,18 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Alias platform android-37.0 to android-37
+        # AGP resolves compileSdk 37 by looking for platforms/android-37, but
+        # API 37 is installed by sdkmanager as platforms/android-37.0.
+        run: |
+          set -e
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+            echo "Created symlink platforms/android-37 -> android-37.0"
+          fi
+          ls -la "$ANDROID_HOME/platforms"
 
       - name: Install npm dependencies
         working-directory: veil
