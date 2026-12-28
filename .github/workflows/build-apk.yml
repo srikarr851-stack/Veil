@@ -62,7 +62,9 @@ jobs:
 
       - name: Assemble debug APK
         working-directory: veil/android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Rename APK
         working-directory: veil/android
