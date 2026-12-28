@@ -14,6 +14,8 @@ jobs:
   build-apk:
     name: Build debug APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -77,3 +79,23 @@ jobs:
           path: veil/android/app/build/outputs/apk/debug/Veil-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="veil-debug-v1.0"
+          APK="veil/android/app/build/outputs/apk/debug/Veil-debug.apk"
+          # Recreate the release on each successful build so the asset stays current
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" \
+            --title "Veil Debug APK v1.0" \
+            --notes "Auto-built debug APK from the Build APK workflow.
+
+Install on an Android device (minSdk 26, targetSdk 37) with:
+
+    adb install -r Veil-debug.apk
+
+This is a debug build; for a signed release build, run the release variant." \
+            --target "${{ github.sha }}"
+          gh release upload "$TAG" "$APK" --name "Veil-debug.apk"
