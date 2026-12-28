@@ -92,4 +92,4 @@ jobs:
             --title "Veil Debug APK v1.0" \
             --notes "Auto-built debug APK from CI. Install with: adb install -r Veil-debug.apk (minSdk 26, targetSdk 37)." \
             --target "${{ github.sha }}"
-          gh release upload "$TAG" "$APK" --name "Veil-debug.apk"
+          gh release upload "$TAG" "$APK"
