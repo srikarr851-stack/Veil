@@ -1,7 +1,7 @@
 package com.veil.vault
 
 import android.os.Bundle
-import androidx.activity.EdgeToEdge
+import androidx.core.view.EdgeToEdge
 import com.getcapacitor.BridgeActivity
 
 /**

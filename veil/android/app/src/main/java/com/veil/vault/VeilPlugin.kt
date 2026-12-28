@@ -16,6 +16,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.app.admin.DevicePolicyManager
+import android.provider.Settings
 import android.util.Base64
 import org.json.JSONObject
 import androidx.biometric.BiometricManager
@@ -26,6 +27,7 @@ import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -355,7 +357,7 @@ class VeilPlugin : Plugin() {
                 // Profile-owner clone path: install the parent-profile copy into
                 // the vault profile, then hide it there.
                 ok = try {
-                    dpm().installExistingPackage(pkg)
+                    dpm().installExistingPackage(admin(), pkg)
                     dpm().setApplicationHidden(admin(), pkg, true)
                 } catch (e3: Exception) { false }
             }

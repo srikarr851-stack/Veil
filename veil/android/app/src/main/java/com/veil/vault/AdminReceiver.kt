@@ -4,6 +4,7 @@ import android.app.admin.DeviceAdminReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.app.admin.DevicePolicyManager
 
 /**
@@ -31,11 +32,12 @@ class AdminReceiver : DeviceAdminReceiver() {
             // Allow the personal (parent) instance to bounce into this profile
             // instance via the ACTION_OPEN_PROFILE cross-profile intent.
             try {
+                val filter = IntentFilter(VeilPlugin.ACTION_OPEN_PROFILE)
+                filter.addCategory(Intent.CATEGORY_DEFAULT)
                 dpm.addCrossProfileIntentFilter(
                     admin,
-                    VeilPlugin.ACTION_OPEN_PROFILE,
-                    Intent.CATEGORY_DEFAULT,
-                    DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED_PROFILE
+                    filter,
+                    DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
                 )
             } catch (_: Exception) {}
 
