@@ -1,7 +1,7 @@
 package com.veil.vault
 
 import android.os.Bundle
-import androidx.core.view.EdgeToEdge
+import androidx.core.view.WindowCompat
 import com.getcapacitor.BridgeActivity
 
 /**
@@ -19,7 +19,7 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(VeilPlugin::class.java)
         super.onCreate(savedInstanceState)
-        EdgeToEdge.enable(this)
+        WindowCompat.enableEdgeToEdge(window)
     }
 
     @Deprecated("Deprecated in Java")
