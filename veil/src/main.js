@@ -146,7 +146,7 @@ async function boot() {
   // decide entry screen
   const setupDone = await plainGet('setup.done');
   const template = setupDone ? await secureGet('veil.pattern') : null;
-  if (setupDone && template && template.points) {
+  if (setupDone && template && template.dots) {
     state.template = template;
     state.locked = true;
     app._showLock();

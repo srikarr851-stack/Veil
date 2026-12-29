@@ -1,11 +1,15 @@
-// Veil — Ultra-light fluid trail renderer
+// Veil — Ultra-light fluid trail renderer + grid pattern surface
 // One full-screen canvas; particles simulate a faint liquid sheet:
 //  - slow ambient refraction waves (specular shimmer) even at rest — barely visible
 //  - touch drags inject droplets with velocity; they decay, merge and show
 //    soft surface tension via neighbor-cohesion highlights
+//  - grid mode: renders the 3x3 dot grid, tracks dots crossed by the gesture,
+//    draws the connecting line and highlights visited dots in order
 //  - unlock: ripple dissolve; wrong stroke: silent fade
 // All params scale with settings.effectIntensity; trail opacity from settings.trailOpacity.
 // rAF loop stops when nothing is animating (idle) and on visibilitychange.
+
+import { gridPositions, dotSequence } from './pattern.js';
 
 export class FluidTrail {
   constructor(canvas, opts = {}) {
@@ -18,7 +22,7 @@ export class FluidTrail {
     this.time = 0;
     this.last = 0;
     this.enabled = opts.enabled !== false;
-    this.onStroke = opts.onStroke || null;      // (points) => void, called on pointer end
+    this.onStroke = opts.onStroke || null;      // (pts, dots) => void, called on pointer end
     this.onUnlockFXDone = opts.onUnlockFXDone || null;
     this.mode = 'locked';                        // 'locked' | 'setup'
     this.lastPoint = null;
@@ -29,6 +33,8 @@ export class FluidTrail {
     this.intensity = 0.7;
     this.trailOpacity = 0.12;
     this.reduced = false;
+    this.grid = null;            // array of {x,y,idx,r} (CSS px)
+    this.visited = [];           // ordered dot indices crossed this stroke
     this._resize = this._resize.bind(this);
     this._frame = this._frame.bind(this);
     this._pointerDown = this._pointerDown.bind(this);
@@ -53,6 +59,20 @@ export class FluidTrail {
 
   setMode(m) { this.mode = m; }
 
+  // install / refresh the grid to match the canvas size
+  setGrid() {
+    const w = this.w, h = this.h;
+    if (!w || !h) return;
+    this.grid = gridPositions(w, h);
+    this._rebuildGridCache();
+  }
+
+  _rebuildGridCache() {
+    if (!this.grid) return;
+    // precompute fill colors once per grid build
+    this.grid.forEach(d => { d._glow = null; });
+  }
+
   _resize() {
     const c = this.canvas;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -62,6 +82,7 @@ export class FluidTrail {
     c.height = Math.round(h * this.dpr);
     this.w = w; this.h = h;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.setGrid();
     this._start();
   }
 
@@ -81,7 +102,9 @@ export class FluidTrail {
     this.canvas.setPointerCapture && this.canvas.setPointerCapture(e.pointerId);
     this.lastPoint = { x: e.clientX, y: e.clientY, t: performance.now() };
     this.strokePoints = [{ ...this.lastPoint }];
+    this.visited = [];
     this._inject(6, this.lastPoint);
+    this._checkDots(e.clientX, e.clientY);
   }
   _pointerMove(e) {
     if (!this.lastPoint) return;
@@ -94,18 +117,38 @@ export class FluidTrail {
     const count = Math.round(2 + speed * 5 * this.intensity);
     this._inject(count, p, dx, dy, speed);
     this.strokePoints.push(p);
-    // thin the stored stroke so long gestures don't grow unbounded
     if (this.strokePoints.length > 512) this.strokePoints.splice(0, this.strokePoints.length - 512);
     this.lastPoint = p;
+    this._checkDots(e.clientX, e.clientY);
     this._start();
   }
   _pointerUp(e) {
     if (!this.lastPoint) return;
     const pts = this.strokePoints.slice();
+    const dots = this.grid ? dotSequence(pts, this.grid) : [];
     this.lastPoint = null;
     this.strokePoints = [];
-    if (pts.length > 3 && this.onStroke) this.onStroke(pts);
+    this.visited = [];
+    if (pts.length > 3 && this.onStroke) this.onStroke(pts, dots);
     this._start();
+  }
+
+  // incrementally detect dots crossed since the last anchor (live line + highlight)
+  _checkDots(x, y) {
+    if (!this.grid || !this.lastPoint) return;
+    const ax = this.lastPoint.x, ay = this.lastPoint.y;
+    for (const d of this.grid) {
+      if (this.visited.includes(d.idx)) continue;
+      // distance from dot to segment from last anchor to current point
+      const dx = x - ax, dy = y - ay;
+      const l2 = dx * dx + dy * dy;
+      let t = l2 ? ((d.x - ax) * dx + (d.y - ay) * dy) / l2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const cx = ax + t * dx, cy = ay + t * dy;
+      if (Math.hypot(d.x - cx, d.y - cy) <= d.r) {
+        this.visited.push(d.idx);
+      }
+    }
   }
 
   _inject(count, at, dirx = 0, diry = 0, speed = 0) {
@@ -130,12 +173,7 @@ export class FluidTrail {
   // ---------- fx triggers ----------
   rippleDissolve(x, y) { this.unlockFx = { x, y: y === undefined ? this.h * 0.5 : y, t: 0 }; this._start(); }
   silentFade() { this.failFx = { t: 0 }; this._start(); }
-  previewStroke(pts) { // setup mode: stronger visible stroke
-    for (let i = 1; i < pts.length; i += 2) {
-      this._inject(1, pts[i], pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y, 1.2);
-    }
-    this._start();
-  }
+  clearGrid() { this.visited = []; this.strokePoints = []; this.lastPoint = null; }
 
   // ---------- loop ----------
   _start() {
@@ -157,7 +195,7 @@ export class FluidTrail {
     this.last = now;
     this._draw(now, false, dt);
     const ambientOn = !this.reduced && this.intensity > 0.15;
-    const busy = this.droplets.length > 0 || this.unlockFx || this.failFx || ambientOn;
+    const busy = this.droplets.length > 0 || this.unlockFx || this.failFx || ambientOn || this.visited.length > 0;
     if (!busy) { this.running = false; return; }
     this.raf = requestAnimationFrame(this._frame);
   }
@@ -187,6 +225,50 @@ export class FluidTrail {
       ctx.globalCompositeOperation = 'source-over';
     }
 
+    // ---- grid: dots + connecting line (the actual unlock surface) ----
+    if (this.grid) {
+      const setup = this.mode === 'setup';
+      const dotAlpha = setup ? 0.5 : 0.34;
+      // connecting line through visited dots
+      if (this.visited.length > 1) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = setup ? 'rgba(92,242,255,0.6)' : 'rgba(92,242,255,0.5)';
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = 'rgba(92,242,255,0.5)'; ctx.shadowBlur = 12;
+        ctx.beginPath();
+        const first = this.grid[this.visited[0]];
+        ctx.moveTo(first.x, first.y);
+        for (let i = 1; i < this.visited.length; i++) {
+          const d = this.grid[this.visited[i]];
+          ctx.lineTo(d.x, d.y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      // dots
+      for (const d of this.grid) {
+        const on = this.visited.includes(d.idx);
+        const rad = d.r * (on ? 1.0 : 0.62);
+        const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, rad * 1.6);
+        if (on) {
+          g.addColorStop(0, 'rgba(92,242,255,0.95)');
+          g.addColorStop(0.5, 'rgba(92,242,255,0.35)');
+          g.addColorStop(1, 'rgba(92,242,255,0)');
+        } else {
+          g.addColorStop(0, `rgba(242,242,245,${dotAlpha})`);
+          g.addColorStop(0.5, `rgba(180,180,190,${dotAlpha * 0.4})`);
+          g.addColorStop(1, 'rgba(180,180,190,0)');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(d.x, d.y, rad * 1.6, 0, 6.2832); ctx.fill();
+        // crisp core
+        ctx.fillStyle = on ? 'rgba(255,255,255,0.9)' : `rgba(242,242,245,${dotAlpha * 1.4})`;
+        ctx.beginPath(); ctx.arc(d.x, d.y, on ? rad * 0.42 : rad * 0.3, 0, 6.2832); ctx.fill();
+      }
+    }
+
     // droplets — liquid sheet with surface tension highlight
     ctx.globalCompositeOperation = 'lighter';
     for (let i = this.droplets.length - 1; i >= 0; i--) {
@@ -201,21 +283,19 @@ export class FluidTrail {
       if (d.life <= 0) { this.droplets.splice(i, 1); continue; }
       const a = d.life * d.life * base;
       const r = d.r * (0.7 + 0.3 * d.life);
-      // soft body
       const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, r);
       g.addColorStop(0, `rgba(190,244,255,${(a * 0.5).toFixed(4)})`);
       g.addColorStop(0.55, `rgba(92,242,255,${(a * 0.16).toFixed(4)})`);
       g.addColorStop(1, 'rgba(92,242,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 6.2832); ctx.fill();
-      // specular glint
       if (d.life > 0.4) {
         ctx.fillStyle = `rgba(240,252,255,${(a * 0.42).toFixed(4)})`;
         ctx.beginPath(); ctx.arc(d.x - r * 0.22, d.y - r * 0.26, r * 0.16, 0, 6.2832); ctx.fill();
       }
     }
 
-    // setup mode stroke preview: stronger flowing line
+    // setup mode live stroke preview: stronger flowing line through the gesture
     if (this.mode === 'setup' && this.lastPoint && this.strokePoints.length > 1) {
       const pts = this.strokePoints;
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';

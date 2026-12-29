@@ -666,7 +666,7 @@ function renderSettings(scr, app) {
         <div class="sr-main"><div class="sr-title">Re-record pattern</div><div class="sr-sub">Biometric / device credential required</div></div>
         <button class="btn small">Record</button>
       </div>
-      <div class="set-row"><div class="sr-main"><div class="sr-title">Match tolerance</div><div class="sr-sub">Higher = looser shape matching</div></div>${slider('tolerance', 10, 60, Math.round(st.tolerance * 100), 1)}</div>
+      <div class="set-row"><div class="sr-main"><div class="sr-title">Pattern match</div><div class="sr-sub">Exact dot-sequence — no loose tolerance</div></div><button class="btn small" disabled>Locked</button></div>
       <div class="set-row"><div class="sr-main"><div class="sr-title">Panic shake</div><div class="sr-sub">Shake to re-lock instantly</div></div>${toggle('panicShake', st.panicShake)}</div>
       <div class="set-row"><div class="sr-main"><div class="sr-title">Re-lock on background</div><div class="sr-sub">Instant lock on screen off / switch away</div></div>${toggle('relockBg', st.relockBg !== false)}</div>
     </div>
@@ -717,9 +717,7 @@ function renderSettings(scr, app) {
     upd();
     inp.addEventListener('input', () => {
       upd();
-      const v = Number(inp.value);
-      if (id === 'tolerance') st.tolerance = v / 100;
-      else st[id] = v;
+      st[id] = Number(inp.value);
       window.veilSettings = st;
       persistSettings(st, app);
     });

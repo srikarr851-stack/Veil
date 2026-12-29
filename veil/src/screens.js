@@ -1,6 +1,6 @@
 // Veil — lock screen + first-time onboarding screens
 import { FluidTrail } from './fluid.js';
-import { buildTemplate, matchScore, matches } from './pattern.js';
+import { buildPattern, matchPattern, MIN_DOTS } from './pattern.js';
 import { settings, Haptic, toast, nativeCall } from './utils.js';
 import { secureSet, plainSet, plainGet } from './crypto.js';
 
@@ -20,16 +20,18 @@ export function buildLockScreen(app) {
   const canvas = scr.querySelector('#lockCanvas');
   const fluid = new FluidTrail(canvas);
   fluid.setSettings(settings());
+  fluid.setMode('locked');
   scr._fluid = fluid;
 
-  fluid.onStroke = async (pts) => {
+  fluid.onStroke = async (pts, dots) => {
     const S = app._appState;
     if (!S.template || S.unlocking) {
-      if (pts.length > 6) fluid.silentFade();
+      if (dots && dots.length) fluid.silentFade();
+      else if (pts.length > 6) fluid.silentFade();
       return;
     }
-    const score = matchScore(pts, S.template, S.settings.tolerance);
-    if (score >= 1 - S.settings.tolerance) {
+    // EXACT grid match — a different pattern can never pass.
+    if (matchPattern(dots, S.template)) {
       S.unlocking = true;
       Haptic.unlock();
       const p = pts[Math.floor(pts.length * 0.6)];
@@ -77,14 +79,14 @@ export function buildOnboarding(app) {
     <section id="screen-onboarding" class="screen">
       <div class="ob-head">
         <div class="ob-kicker">Veil Setup</div>
-        <div class="ob-title">Draw your secret pattern.</div>
-        <div class="ob-desc">One fluid stroke. Any size, anywhere — Veil memorizes the shape, not the position. It becomes the only key to your vault.</div>
+        <div class="ob-title">Set your secret pattern.</div>
+        <div class="ob-desc">Connect the dots in a sequence of at least ${MIN_DOTS}. Veil locks to that exact sequence — position and size don\u2019t matter, but the order does. It becomes the only key to your vault.</div>
       </div>
       <div class="ob-stage">
         <canvas id="obCanvas"></canvas>
         <div class="ob-hint" id="obHint">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 15c2.5-6 5-9 8-9s4.5 2.5 4 5-3 4.5-6.5 4.5S5 14 4 18c-.4 1.6.8 2.4 2 2 3.4-1.2 9.6-1.4 14-4"/></svg>
-          <span>Draw any shape — anywhere on this panel</span>
+          <span>Connect at least ${MIN_DOTS} dots to make your pattern</span>
         </div>
       </div>
       <div class="ob-state" id="obState"><div class="dot"></div><span id="obStateText">Awaiting your gesture…</span></div>
@@ -115,20 +117,23 @@ export function buildOnboarding(app) {
     stateEl.className = 'ob-state' + (kind ? ' ' + kind : '');
   };
 
-  fluid.onStroke = async (pts) => {
+  fluid.onStroke = async (pts, dots) => {
     const S = app._appState;
-    if (pts.length < 6) { setState('Too small — draw a fuller stroke', 'err'); return; }
+    if (!dots || dots.length < MIN_DOTS) {
+      setState(`Connect at least ${MIN_DOTS} dots`, 'err');
+      return;
+    }
     if (ob.phase === 'record') {
-      const t = buildTemplate(pts);
-      if (!t) { setState('Too small — draw a fuller stroke', 'err'); return; }
+      const t = buildPattern(dots);
+      if (!t) { setState(`Connect at least ${MIN_DOTS} distinct dots`, 'err'); return; }
       ob.first = t;
       ob.phase = 'confirm';
-      setState('Captured. Now test it — draw the same shape anywhere.', 'ok');
+      setState('Captured. Now draw the same sequence to confirm.', 'ok');
       Haptic.tick();
       doneBtn.disabled = false;
     } else {
-      const score = matchScore(pts, ob.first, S.settings.tolerance);
-      if (score >= 1 - S.settings.tolerance) {
+      // EXACT match — wrong sequence is rejected outright.
+      if (matchPattern(dots, ob.first)) {
         setState('Confirmed — pattern encrypted. Entering stealth mode…', 'ok');
         Haptic.unlock();
         const p = pts[Math.floor(pts.length * 0.6)];
@@ -142,7 +147,7 @@ export function buildOnboarding(app) {
           app._showLock();
         };
       } else {
-        setState(`Didn\u2019t match (${Math.round(score * 100)}%) — try again, or Clear & Redo`, 'err');
+        setState('Sequence didn\u2019t match — draw it again exactly, or Clear & Redo', 'err');
         Haptic.silentFail();
         fluid.silentFade();
       }
@@ -156,6 +161,7 @@ export function buildOnboarding(app) {
     setState('Awaiting your gesture…', '');
     hint.classList.remove('gone');
     fluid.droplets.length = 0;
+    fluid.clearGrid();
     fluid.silentFade();
     Haptic.tick();
   });
@@ -173,10 +179,10 @@ export async function openPatternRecorder(app) {
   let settledOk = false;
   const d = dialog(
     `<h3>Re-record pattern</h3>
-     <p>Draw your new secret stroke. Then draw it once more to confirm. Position and size don\u2019t matter — only the shape.</p>
+     <p>Connect the dots to make a new pattern (at least ${MIN_DOTS}). Then draw the same sequence once more to confirm.</p>
      <div class="ob-stage" style="min-height:200px;margin-top:14px">
        <canvas id="rcCanvas"></canvas>
-       <div class="ob-hint" id="rcHint"><span>Draw your new pattern</span></div>
+       <div class="ob-hint" id="rcHint"><span>Connect at least ${MIN_DOTS} dots</span></div>
      </div>
      <div class="ob-state" id="rcState" style="margin:12px 0 0"><div class="dot"></div><span id="rcStateText">Awaiting your gesture…</span></div>
      <div class="dlg-actions">
@@ -195,23 +201,22 @@ export async function openPatternRecorder(app) {
       const ob = { first: null, phase: 'record' };
       const setState = (txt, kind) => { stateText.textContent = txt; stateEl.className = 'ob-state' + (kind ? ' ' + kind : ''); };
       canvas.addEventListener('pointerdown', () => hint.classList.add('gone'), { once: true });
-      fluid.onStroke = (pts) => {
-        const S = app._appState;
-        if (pts.length < 6) { setState('Too small', 'err'); return; }
+      fluid.onStroke = (pts, dots) => {
+        if (!dots || dots.length < MIN_DOTS) { setState(`Connect at least ${MIN_DOTS} dots`, 'err'); return; }
         if (ob.phase === 'record') {
-          ob.first = buildTemplate(pts);
+          ob.first = buildPattern(dots);
+          if (!ob.first) { setState('Use distinct dots', 'err'); return; }
           ob.phase = 'confirm';
-          setState('Captured — draw it again to confirm.', 'ok');
+          setState('Captured — draw the same sequence to confirm.', 'ok');
           Haptic.tick();
           saveBtn.disabled = true;
         } else {
-          const score = matchScore(pts, ob.first, S.settings.tolerance);
-          if (score >= 1 - S.settings.tolerance) {
+          if (matchPattern(dots, ob.first)) {
             setState('Confirmed.', 'ok');
             Haptic.unlock();
             saveBtn.disabled = false;
           } else {
-            setState('No match — draw the first stroke again.', 'err');
+            setState('Sequence didn\u2019t match — draw it again exactly.', 'err');
             Haptic.silentFail();
             fluid.silentFade();
           }

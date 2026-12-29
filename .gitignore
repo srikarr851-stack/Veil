@@ -1,0 +1,18 @@
+# Node / Vite build
+node_modules/
+dist/
+
+# Capacitor / Android build
+veil/android/app/build/
+veil/android/build/
+veil/android/.gradle/
+veil/android/app/.gradle/
+veil/android/captures/
+veil/android/local.properties
+*.iml
+.idea/
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
